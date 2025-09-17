@@ -59,6 +59,13 @@
       "boolean": true
     },
     {
+      "name": "bedrockRegion",
+      "cliFormat": "bedrock-region",
+      "description": "Amazon Bedrock Region that solution will use. For example: us-east-1",
+      "defaultValue": "us-east-1",
+      "required": true
+    },
+    {
       "name": "pollyRegion",
       "cliFormat": "polly-region",
       "description": "Amazon Polly Region that solution will use. For example: us-east-1",

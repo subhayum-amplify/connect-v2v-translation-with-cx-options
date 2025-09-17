@@ -17,7 +17,7 @@ import { getLoginUrl, getValidTokens, handleRedirect, isAuthenticated, logout, s
 import { AudioStreamManager } from "./managers/AudioStreamManager";
 import { SessionTrackManager, TrackType } from "./managers/SessionTrackManager";
 import { createMicrophoneStream } from "./utils/transcribeUtils";
-import { listTranslateLanguages, translateText } from "./adapters/translateAdapter";
+import { listTranslateLanguages, translateText } from "./adapters/bedrockAdapter";
 import { describeVoices, listPollyEngines, listPollyLanguages, synthesizeSpeech } from "./adapters/pollyAdapter";
 import { listStreamingLanguages, startAgentStreamTranscription, startCustomerStreamTranscription } from "./adapters/transcribeAdapter";
 import { CONNECT_CONFIG } from "./config";

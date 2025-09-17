@@ -44,6 +44,7 @@ export class CdkBackendStack extends cdk.Stack {
     this.backendStackOutputs.push({ key: "transcribeRegion", value: ssmParams.transcribeRegion });
     this.backendStackOutputs.push({ key: "translateRegion", value: ssmParams.translateRegion });
     this.backendStackOutputs.push({ key: "translateProxyEnabled", value: String(ssmParams.translateProxyEnabled) });
+    this.backendStackOutputs.push({ key: "bedrockRegion", value: ssmParams.bedrockRegion });
     this.backendStackOutputs.push({ key: "pollyRegion", value: ssmParams.pollyRegion });
     this.backendStackOutputs.push({ key: "pollyProxyEnabled", value: String(ssmParams.pollyProxyEnabled) });
 

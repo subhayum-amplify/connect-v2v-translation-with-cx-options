@@ -21,6 +21,10 @@ export const TRANSLATE_CONFIG = {
   translateProxyHostname: window.location.hostname, // using Amazon Cloudfront as a proxy
 };
 
+export const BEDROCK_CONFIG = {
+  bedrockRegion: getParamValue(window.WebappConfig.bedrockRegion) || "us-east-1",
+};
+
 export const POLLY_CONFIG = {
   pollyRegion: getParamValue(window.WebappConfig.pollyRegion),
   pollyProxyEnabled: getBoolParamValue(window.WebappConfig.pollyProxyEnabled),

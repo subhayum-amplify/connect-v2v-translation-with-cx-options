@@ -5,7 +5,7 @@ import { viteStaticCopy } from "vite-plugin-static-copy";
 
 export default defineConfig({
   server: {
-    https: true,
+    https: false,
     fs: {
       cachedChecks: false,
     },

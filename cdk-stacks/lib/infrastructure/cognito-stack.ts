@@ -132,6 +132,8 @@ export class CognitoStack extends cdk.NestedStack {
           "transcribe:StartStreamTranscriptionWebSocket",
           "translate:ListLanguages",
           "translate:TranslateText",
+          "bedrock:InvokeModel",
+          "bedrock:InvokeModelWithResponseStream",
           "cognito-identity:GetCredentialsForIdentity",
         ],
         resources: ["*"],
