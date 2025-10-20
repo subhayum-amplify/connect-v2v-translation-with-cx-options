@@ -137,12 +137,17 @@ const onLoad = async () => {
   CCP_V2V.UI.logoutButton.style.display = "block";
   getDevices();
   setAudioElementsSinkIds();
-  loadTranscribeLanguageCodes();
+  await loadTranscribeLanguageCodes();
   loadTranscribePartialResultsStability();
-  loadTranslateLanguageCodes();
+  await loadTranslateLanguageCodes();
   loadPollyEngines();
-  loadPollyLanguageCodes();
-  loadCustomerPollyVoiceIds().then(loadAgentPollyVoiceIds);
+  await loadPollyLanguageCodes();
+  
+  // Small delay to ensure DOM is updated before loading voices
+  setTimeout(async () => {
+    await loadCustomerPollyVoiceIds();
+    await loadAgentPollyVoiceIds();
+  }, 100);
   initCCP(onConnectInitialized);
 };
 
@@ -707,10 +712,13 @@ async function getDevices() {
 
 async function loadTranscribeLanguageCodes() {
   const transcribeStreamingLanguages = listStreamingLanguages();
-  transcribeStreamingLanguages.forEach((language) => {
+  const translateLanguages = await listTranslateLanguages(); // Get full language info
+  
+  transcribeStreamingLanguages.forEach((languageCode) => {
+    const languageInfo = translateLanguages.find(lang => lang.LanguageCode === languageCode);
     const option = document.createElement("option");
-    option.value = language;
-    option.textContent = language;
+    option.value = languageCode;
+    option.textContent = languageInfo ? languageInfo.LanguageName : languageCode;
     CCP_V2V.UI.customerTranscribeLanguageSelect.appendChild(option);
     CCP_V2V.UI.agentTranscribeLanguageSelect.appendChild(option.cloneNode(true));
   });
@@ -929,12 +937,12 @@ async function loadTranslateLanguageCodes() {
     CCP_V2V.UI.agentTranslateFromLanguageSelect.appendChild(option.cloneNode(true));
     CCP_V2V.UI.agentTranslateToLanguageSelect.appendChild(option.cloneNode(true));
   });
-  //set en as default
-  CCP_V2V.UI.customerTranslateFromLanguageSelect.value = "en";
-  CCP_V2V.UI.customerTranslateToLanguageSelect.value = "es";
+  //set en-US and es-US as defaults
+  CCP_V2V.UI.customerTranslateFromLanguageSelect.value = "en-US";
+  CCP_V2V.UI.customerTranslateToLanguageSelect.value = "es-US";
 
-  CCP_V2V.UI.agentTranslateFromLanguageSelect.value = "en";
-  CCP_V2V.UI.agentTranslateToLanguageSelect.value = "es";
+  CCP_V2V.UI.agentTranslateFromLanguageSelect.value = "en-US";
+  CCP_V2V.UI.agentTranslateToLanguageSelect.value = "es-US";
 
   //pre-select saved translateFromLanguage
   const savedCustomerTranslateFromLanguage = getLocalStorageValueByKey("customerTranslateFromLanguage");
@@ -979,11 +987,20 @@ async function handleCustomerTranscript(inputText) {
 
   const fromLanguage = CCP_V2V.UI.customerTranslateFromLanguageSelect.value;
   const toLanguage = CCP_V2V.UI.customerTranslateToLanguageSelect.value;
-  const translatedText = await translateText(fromLanguage, toLanguage, inputText).catch((error) => {
-    console.error(`${LOGGER_PREFIX} - handleCustomerTranscript - Error translating text:`, error);
-    raiseError(`Error translating text: ${error}`);
-    return null;
-  });
+  
+  let translatedText;
+  
+  // Skip translation if source and target languages are the same
+  if (fromLanguage === toLanguage) {
+    translatedText = inputText; // No translation needed
+    console.info(`${LOGGER_PREFIX} - handleCustomerTranscript - Skipping translation: same language (${fromLanguage})`);
+  } else {
+    translatedText = await translateText(fromLanguage, toLanguage, inputText).catch((error) => {
+      console.error(`${LOGGER_PREFIX} - handleCustomerTranscript - Error translating text:`, error);
+      raiseError(`Error translating text: ${error}`);
+      return null;
+    });
+  }
 
   if (!isStringUndefinedNullEmpty(translatedText)) {
     synthesizeCustomerVoice(translatedText);
@@ -1010,7 +1027,20 @@ async function handleAgentTranslateText() {
 
   const fromLanguage = CCP_V2V.UI.agentTranslateFromLanguageSelect.value;
   const toLanguage = CCP_V2V.UI.agentTranslateToLanguageSelect.value;
-  const translatedText = await translateText(fromLanguage, toLanguage, inputText);
+  
+  let translatedText;
+  
+  // Skip translation if source and target languages are the same
+  if (fromLanguage === toLanguage) {
+    translatedText = inputText; // No translation needed
+    console.info(`${LOGGER_PREFIX} - handleAgentTranslateText - Skipping translation: same language (${fromLanguage})`);
+  } else {
+    translatedText = await translateText(fromLanguage, toLanguage, inputText).catch((error) => {
+      console.error(`${LOGGER_PREFIX} - handleAgentTranslateText - Error translating text:`, error);
+      raiseError(`Error translating text: ${error}`);
+      return null;
+    });
+  }
 
   if (!isStringUndefinedNullEmpty(translatedText)) {
     synthesizeAgentVoice(translatedText);
@@ -1035,7 +1065,20 @@ async function handleAgentTranscript(inputText) {
 
   const fromLanguage = CCP_V2V.UI.agentTranslateFromLanguageSelect.value;
   const toLanguage = CCP_V2V.UI.agentTranslateToLanguageSelect.value;
-  const translatedText = await translateText(fromLanguage, toLanguage, inputText);
+  
+  let translatedText;
+  
+  // Skip translation if source and target languages are the same
+  if (fromLanguage === toLanguage) {
+    translatedText = inputText; // No translation needed
+    console.info(`${LOGGER_PREFIX} - handleAgentTranscript - Skipping translation: same language (${fromLanguage})`);
+  } else {
+    translatedText = await translateText(fromLanguage, toLanguage, inputText).catch((error) => {
+      console.error(`${LOGGER_PREFIX} - handleAgentTranscript - Error translating text:`, error);
+      raiseError(`Error translating text: ${error}`);
+      return null;
+    });
+  }
 
   if (!isStringUndefinedNullEmpty(translatedText)) {
     synthesizeAgentVoice(translatedText);
@@ -1047,12 +1090,14 @@ async function handleAgentTranscript(inputText) {
   }
 }
 
-function loadPollyLanguageCodes() {
-  const pollyLanguageCodes = listPollyLanguages();
-  pollyLanguageCodes.forEach((languageCode) => {
+async function loadPollyLanguageCodes() {
+  // Use the unified language list for consistency across all dropdowns
+  const translateLanguages = await listTranslateLanguages();
+  
+  translateLanguages.forEach((language) => {
     const option = document.createElement("option");
-    option.value = languageCode;
-    option.textContent = languageCode;
+    option.value = language.LanguageCode; // Use unified language code
+    option.textContent = language.LanguageName;
     CCP_V2V.UI.customerPollyLanguageCodeSelect.appendChild(option);
     CCP_V2V.UI.agentPollyLanguageCodeSelect.appendChild(option.cloneNode(true));
   });
@@ -1082,6 +1127,12 @@ function loadPollyEngines() {
     CCP_V2V.UI.agentPollyEngineSelect.appendChild(option.cloneNode(true));
   });
 
+  // Set default engine if available
+  if (pollyEngines.length > 0) {
+    CCP_V2V.UI.customerPollyEngineSelect.value = pollyEngines[0];
+    CCP_V2V.UI.agentPollyEngineSelect.value = pollyEngines[0];
+  }
+
   //pre-select saved pollyEngine
   const savedCustomerPollyEngine = getLocalStorageValueByKey("customerPollyEngine");
   if (savedCustomerPollyEngine) {
@@ -1097,6 +1148,12 @@ function loadPollyEngines() {
 async function loadCustomerPollyVoiceIds() {
   const customerSelectedLanguageCode = CCP_V2V.UI.customerPollyLanguageCodeSelect.value;
   const customerSelectedPollyEngine = CCP_V2V.UI.customerPollyEngineSelect.value;
+
+  // Safety check: if no language or engine is selected, skip loading voices
+  if (!customerSelectedLanguageCode || !customerSelectedPollyEngine) {
+    console.warn(`${LOGGER_PREFIX} - loadCustomerPollyVoiceIds - Skipping voice loading: languageCode=${customerSelectedLanguageCode}, engine=${customerSelectedPollyEngine}`);
+    return;
+  }
 
   const pollyVoices = await describeVoices(customerSelectedLanguageCode, customerSelectedPollyEngine).catch((error) => {
     console.error(`${LOGGER_PREFIX} - loadCustomerPollyVoiceIds - Error describing voices:`, error);
@@ -1123,6 +1180,12 @@ async function loadCustomerPollyVoiceIds() {
 async function loadAgentPollyVoiceIds() {
   const agentSelectedLanguageCode = CCP_V2V.UI.agentPollyLanguageCodeSelect.value;
   const agentSelectedPollyEngine = CCP_V2V.UI.agentPollyEngineSelect.value;
+
+  // Safety check: if no language or engine is selected, skip loading voices
+  if (!agentSelectedLanguageCode || !agentSelectedPollyEngine) {
+    console.warn(`${LOGGER_PREFIX} - loadAgentPollyVoiceIds - Skipping voice loading: languageCode=${agentSelectedLanguageCode}, engine=${agentSelectedPollyEngine}`);
+    return;
+  }
 
   const pollyVoices = await describeVoices(agentSelectedLanguageCode, agentSelectedPollyEngine).catch((error) => {
     console.error(`${LOGGER_PREFIX} - loadAgentPollyVoiceIds - Error describing voices:`, error);

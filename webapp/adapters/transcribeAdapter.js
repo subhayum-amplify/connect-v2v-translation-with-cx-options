@@ -6,6 +6,7 @@ import { LOGGER_PREFIX, TRANSCRIBE_PARTIAL_RESULTS_STABILITY } from "../constant
 import { getValidAwsCredentials, hasValidAwsCredentials } from "../utils/authUtility";
 import { isFunction, isObjectUndefinedNullEmpty, isStringUndefinedNullEmpty } from "../utils/commonUtility";
 import { getTranscribeAudioStream, getTranscribeMicStream } from "../utils/transcribeUtils";
+import { getSupportedLanguageCodesForTranscription } from "../utils/languageUtils.js";
 
 let _amazonTranscribeClientAgent;
 let _amazonTranscribeClientCustomer;
@@ -205,6 +206,10 @@ function joinTranscriptItems(transcriptItems = [], lastProcessedIndex = 0) {
 }
 
 export function listStreamingLanguages() {
-  //returns an array of streaming language codes
-  return Object.values(LanguageCode);
+  // Return only languages supported by Transcribe, Polly, AND Bedrock
+  const supportedLanguages = getSupportedLanguageCodesForTranscription();
+
+  // Filter to only include languages that exist in Transcribe's LanguageCode enum
+  const allTranscribeLanguages = Object.values(LanguageCode);
+  return supportedLanguages.filter(lang => allTranscribeLanguages.includes(lang));
 }

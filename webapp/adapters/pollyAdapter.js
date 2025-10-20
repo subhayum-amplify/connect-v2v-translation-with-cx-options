@@ -7,6 +7,7 @@ import { POLLY_CONFIG } from "../config";
 import { LOGGER_PREFIX } from "../constants";
 import { Buffer } from "buffer";
 import { isDevEnvironment, isStringUndefinedNullEmpty } from "../utils/commonUtility";
+import { getSupportedLanguageCodesForPolly, getPollyLanguageCode } from "../utils/languageUtils.js";
 
 let _amazonPollyClient;
 
@@ -59,8 +60,12 @@ async function getAmazonPollyClient() {
 }
 
 export function listPollyLanguages() {
-  //returns an array of Polly language codes
-  return Object.values(LanguageCode);
+  // Return only languages supported by Polly, Transcribe, AND Bedrock
+  const supportedLanguages = getSupportedLanguageCodesForPolly();
+  
+  // Filter to only include languages that exist in Polly's LanguageCode enum
+  const allPollyLanguages = Object.values(LanguageCode);
+  return supportedLanguages.filter(lang => allPollyLanguages.includes(lang));
 }
 
 export function listPollyEngines() {
@@ -72,8 +77,11 @@ export async function describeVoices(languageCode, engine) {
   if (isStringUndefinedNullEmpty(languageCode)) throw new Error("languageCode is required");
   if (isStringUndefinedNullEmpty(engine)) throw new Error("engine is required");
 
+  // Map to Polly-specific language code if needed (e.g., zh-CN -> cmn-CN)
+  const pollyLanguageCode = getPollyLanguageCode(languageCode);
+
   const describeVoicesCommand = new DescribeVoicesCommand({
-    LanguageCode: languageCode,
+    LanguageCode: pollyLanguageCode,
     Engine: engine,
     IncludeAdditionalLanguageCodes: true,
   });
@@ -89,9 +97,12 @@ export async function synthesizeSpeech(languageCode, engine, voiceId, inputText)
   if (isStringUndefinedNullEmpty(voiceId)) throw new Error("voiceId is required");
   if (isStringUndefinedNullEmpty(inputText)) throw new Error("inputText is required");
 
+  // Map to Polly-specific language code if needed (e.g., zh-CN -> cmn-CN)
+  const pollyLanguageCode = getPollyLanguageCode(languageCode);
+
   const synthesizeSpeechCommand = new SynthesizeSpeechCommand({
     OutputFormat: "ogg_vorbis",
-    LanguageCode: languageCode,
+    LanguageCode: pollyLanguageCode,
     Engine: engine,
     VoiceId: voiceId,
     Text: inputText,
